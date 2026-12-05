@@ -75,12 +75,18 @@ CSS;
     {
         $defaultTheme = 'pc/default';
         $data = [
-            'title'                  => '',
-            'template_catalog'       => 'clientarea',
-            'themes'                 => $defaultTheme,
-            'public_themes'          => $defaultTheme,
-            'clientarea_theme_color' => 'default',
-            'system_version'         => configuration('system_version'),
+            'title'                    => '',
+            'description'              => '',
+            'template_catalog'         => 'clientarea',
+            'themes'                   => $defaultTheme,
+            'public_themes'            => $defaultTheme,
+            'clientarea_theme_color'   => 'default',
+            'system_version'           => configuration('system_version'),
+            // 官方 header.php 需要该变量输出 window.__NO_LOGIN_PAGES__，
+            // 与系统 ViewClientController 一致，用免登录页面逻辑生成。
+            'home_no_login_pages_json' => class_exists(\app\common\logic\ClientareaGuestPageLogic::class)
+                ? (new \app\common\logic\ClientareaGuestPageLogic())->templateJson()
+                : '[]',
         ];
 
         $PluginModel = new PluginModel();
@@ -95,11 +101,9 @@ CSS;
 
         if ($isCart) {
             $cartTheme = 'pc/default';
-            $pageData = [
-                'title'                 => '',
-                'template_catalog'      => 'clientarea',
+            // 购物车页面模板与 header/footer 共用一套变量，额外补 cart 目录键
+            $pageData = $data + [
                 'template_catalog_cart' => 'cart',
-                'themes'                => $defaultTheme,
                 'themes_cart'           => $cartTheme,
             ];
             View::config([
@@ -206,22 +210,34 @@ CSS;
         $startTimestamp = strtotime(date('Y-m-01 00:00:00', strtotime('-12 months')));
 
         // 已支付：按 pay_time 分组
-        $paid = Db::name('order')
-            ->field("DATE_FORMAT(FROM_UNIXTIME(pay_time), '%Y-%m') AS month, SUM(amount) AS total_amount")
-            ->where('client_id', $clientId)
-            ->where('status', 'Paid')
-            ->where('pay_time', '>=', $startTimestamp)
-            ->group('month')
-            ->column('total_amount', 'month');
+        // 不能用 column('total_amount', 'month')：column() 会丢弃 field() 定义的别名，
+        // 改写为 SELECT `month`,`total_amount`，MySQL报Unknown column导致接口500。
+        $paid = array_column(
+            Db::name('order')
+                ->field("DATE_FORMAT(FROM_UNIXTIME(pay_time), '%Y-%m') AS month, SUM(amount) AS total_amount")
+                ->where('client_id', $clientId)
+                ->where('status', 'Paid')
+                ->where('pay_time', '>=', $startTimestamp)
+                ->group('month')
+                ->select()
+                ->toArray(),
+            'total_amount',
+            'month'
+        );
 
         // 未支付：按 create_time 分组
-        $unpaid = Db::name('order')
-            ->field("DATE_FORMAT(FROM_UNIXTIME(create_time), '%Y-%m') AS month, SUM(amount) AS total_amount")
-            ->where('client_id', $clientId)
-            ->where('status', 'Unpaid')
-            ->where('create_time', '>=', $startTimestamp)
-            ->group('month')
-            ->column('total_amount', 'month');
+        $unpaid = array_column(
+            Db::name('order')
+                ->field("DATE_FORMAT(FROM_UNIXTIME(create_time), '%Y-%m') AS month, SUM(amount) AS total_amount")
+                ->where('client_id', $clientId)
+                ->where('status', 'Unpaid')
+                ->where('create_time', '>=', $startTimestamp)
+                ->group('month')
+                ->select()
+                ->toArray(),
+            'total_amount',
+            'month'
+        );
 
         // 构建完整12个月数据
         $result = [];

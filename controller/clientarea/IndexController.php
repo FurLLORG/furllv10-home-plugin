@@ -38,6 +38,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .product_detail > .el-container > .el-container { margin-left: 0 !important; width: 100% !important; }
 .product_detail .config-box { height: 100%; }
 .product_detail .content { min-height: 100%; }
+/* 游客态会剥离 aside-menu/top-menu（见 renderDefaultContent），product_detail 因此成为
+   body 首个子元素，命中官方 common.css 的 .template:first-child{display:none}，整个内容区
+   被隐藏、iframe 全白。这里显式恢复；登录态下不是首子元素，规则不生效。 */
+.product_detail.template:first-child { display: block; }
 </style>
 CSS;
     }
@@ -112,11 +116,6 @@ CSS;
         $data['addons'] = $addons['list'];
         $data = assign_clientarea_lang_config($data);
 
-        $headerPath = IDCSMART_ROOT . 'public/clientarea/template/' . $defaultTheme . '/header.php';
-        $footerPath = IDCSMART_ROOT . 'public/clientarea/template/' . $defaultTheme . '/footer.php';
-        $header = View::fetch($headerPath, $data);
-        $footer = View::fetch($footerPath, $data);
-
         if ($isCart) {
             $cartTheme = 'pc/default';
             // 购物车页面模板与 header/footer 共用一套变量，额外补 cart 目录键
@@ -134,7 +133,22 @@ CSS;
             ]);
         }
 
-        $content = $header . View::fetch('/' . $page, $pageData) . $footer;
+        // 两个官方页面结构不同：
+        // - goods_iframe.php 是内容片段，自身没有 header/footer，需要壳包裹；
+        // - productdetail.php 是完整页面，自带 {include file="header"} 与 {include file="footer"}，
+        //   再包裹一次会输出两份 <!DOCTYPE html><html><head>，Vue/Element 及各组件脚本被加载两遍，
+        //   控制台报 Identifier 'url' / 'asideMenu' has already been declared，body 结构也随之错乱。
+        if ($isCart) {
+            $content = View::fetch(
+                IDCSMART_ROOT . 'public/clientarea/template/' . $defaultTheme . '/header.php',
+                $data
+            ) . View::fetch('/' . $page, $pageData) . View::fetch(
+                IDCSMART_ROOT . 'public/clientarea/template/' . $defaultTheme . '/footer.php',
+                $data
+            );
+        } else {
+            $content = View::fetch('/' . $page, $pageData);
+        }
 
         // 游客态剥离顶栏/侧栏组件：其 created() 钩子会请求需登录接口 /index，
         // 返回 401 后官方 utils/request.js 会把 iframe 重定向到登录页（iframe 地址

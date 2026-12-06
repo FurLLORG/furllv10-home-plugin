@@ -18,45 +18,63 @@ use think\facade\View;
 class IndexController extends PluginBaseController
 {
     /**
-     * 官方 default 模板内容区的隔离样式。
+     * 官方 productdetail 模板内容区的隔离样式。
      *
      * iframe 保留官方页面与模块的真实 HTML/CSS/JS；仅隐藏已由 FurLLV10 提供的
-     * 顶栏和侧栏，避免双重导航。组件仍挂载，官方 goods.js/productdetail.js 的生命周期
+     * 顶栏和侧栏，避免双重导航。组件仍挂载，官方 productdetail.js 的生命周期
      * 与依赖保持不变。
      */
-    private function defaultContentShellStyle(): string
+    private function productDetailShellStyle(): string
     {
         return <<<'CSS'
 <style id="furll-default-content-shell">
 html, body { height: 100%; margin: 0; overflow: hidden; }
-.goods, .product_detail, .goods > .el-container, .product_detail > .el-container,
-.goods > .el-container > .el-container, .product_detail > .el-container > .el-container { height: 100%; }
-.goods > .el-container > .el-container > .el-main,
+.product_detail, .product_detail > .el-container,
+.product_detail > .el-container > .el-container { height: 100%; }
 .product_detail > .el-container > .el-container > .el-main { height: 100%; margin: 0; padding: 0; border-radius: 0; }
 /* Vue 挂载后 aside-menu/top-menu 分别替换为 .el-aside 与 .el-header。 */
-.goods > .el-container > .el-aside,
 .product_detail > .el-container > .el-aside,
-.goods > .el-container > .el-container > div:first-child,
 .product_detail > .el-container > .el-container > div:first-child { display: none !important; }
-.goods > .el-container > .el-container,
 .product_detail > .el-container > .el-container { margin-left: 0 !important; width: 100% !important; }
-.goods .config-box, .product_detail .config-box { height: 100%; }
-.goods .content, .product_detail .content { min-height: 100%; }
-.goods .buy, .goods .add-cart, .goods .cart, .goods .buy-btn, .goods .f-btn,
-.goods .f-order .right { display: none !important; }
+.product_detail .config-box { height: 100%; }
+.product_detail .content { min-height: 100%; }
+</style>
+CSS;
+    }
+
+    /**
+     * 官方 iframe 壳在 FurLLV10 内的补充样式。
+     *
+     * 导航与购买按钮的隐藏已由官方壳自己完成（goods_iframe.php 用 v-show="false" 隐藏
+     * aside-menu/top-menu，goods_iframe.css 用 .ifram-hiden 隐藏模块自带购买按钮），
+     * 这里只补两点：
+     * - goods_iframe.php 没有 el-main 滚动容器，配置区需要自己滚动；
+     * - goods_iframe.css 把根字号锁死 100px（官方后台 iframe 场景），前台 iframe 宽度随
+     *   窗口变化，需恢复 common.js 的动态 rem 基准，否则手机端模块样式按 PC 基准计算而失效。
+     */
+    private function iframeShellStyle(): string
+    {
+        return <<<'CSS'
+<style id="furll-default-content-shell">
+html, body { height: 100%; margin: 0; overflow: hidden; }
+.goods, .goods > .el-container, .goods > .el-container > .el-container { height: 100%; }
+.goods .config-box { height: 100%; overflow-x: hidden; overflow-y: auto; }
+.goods .content { min-height: 100%; }
+html { font-size: calc(100vw / 19.2) !important; }
+@media (max-width: 750px) { html { font-size: calc(100vw / 7.5) !important; } }
 </style>
 CSS;
     }
 
     /**
      * @title 官方默认商品配置内容
-     * @desc 返回官方 pc/default goods.php 的实际渲染结果，移除重复导航供 FurLLV10 iframe 嵌入
+     * @desc 返回官方 pc/default goods_iframe.php 的实际渲染结果，供 FurLLV10 iframe 嵌入
      * @url /console/v1/furll_home/default-cart-goods
      * @method GET
      */
     public function defaultCartGoods()
     {
-        return $this->renderDefaultContent('goods', true);
+        return $this->renderDefaultContent('goods_iframe', true);
     }
 
     /**
@@ -70,7 +88,7 @@ CSS;
         return $this->renderDefaultContent('productdetail', false);
     }
 
-    /** 渲染官方 pc/default 的完整模板，再隐藏与 React 外壳重复的导航。 */
+    /** 渲染官方 pc/default 的完整模板（header + 页面 + footer）。 */
     private function renderDefaultContent(string $page, bool $isCart)
     {
         $defaultTheme = 'pc/default';
@@ -120,8 +138,9 @@ CSS;
 
         // 游客态剥离顶栏/侧栏组件：其 created() 钩子会请求需登录接口 /index，
         // 返回 401 后官方 utils/request.js 会把 iframe 重定向到登录页（iframe 地址
-        // default-cart-goods 不在其 noNeedJwtUrlArr 免登录白名单内），导致配置区嵌入登录页。
-        // 剥离后 Vue 不再挂载这两个组件，也不会触发需登录请求，游客可正常浏览配置表单。
+        // default-cart-goods / default-product-detail 不在其 noNeedJwtUrlArr 免登录白名单内），
+        // 导致内容区嵌入登录页。剥离后 Vue 不再挂载这两个组件，也不会触发需登录请求，
+        // 游客可正常浏览配置表单。
         if (empty(get_client_id())) {
             $content = preg_replace(
                 '#<(/)?(?:aside-menu|top-menu)(?:\s[^>]*)?>#i',
@@ -130,7 +149,9 @@ CSS;
             );
         }
 
-        return response(str_replace('</head>', $this->defaultContentShellStyle() . '</head>', $content), 200, [
+        $style = $isCart ? $this->iframeShellStyle() : $this->productDetailShellStyle();
+
+        return response(str_replace('</head>', $style . '</head>', $content), 200, [
             'Content-Type'  => 'text/html; charset=utf-8',
             'Cache-Control' => 'no-store',
         ]);

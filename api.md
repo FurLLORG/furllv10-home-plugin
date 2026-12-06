@@ -177,10 +177,12 @@ GET /console/v1/furll_home/addons
 - URL：`GET /console/v1/furll_home/default-cart-goods`、`GET /console/v1/furll_home/default-product-detail`
 - 认证：无需登录
 - 说明：返回官方 `pc/default` 模板的真实渲染结果，供 FurLLV10 未适配页面的 iframe 嵌入。
-  - `default-cart-goods` 渲染 `cart/template/pc/default/goods.php`（商品选配页）
+  - `default-cart-goods` 渲染 `cart/template/pc/default/goods_iframe.php`（官方自带的 iframe 壳：
+    顶栏/侧栏 `v-show="false"`、`goods_iframe.css` 用 `.ifram-hiden` 隐藏模块自带购买按钮）
   - `default-product-detail` 渲染 `clientarea/template/pc/default/productdetail.php`（产品详情/管理页）
-  - 均注入 `<style id="furll-default-content-shell">` 隐藏官方顶栏/侧栏，避免双重导航；
-    模块脚本、CSS、语言包来自官方 default 模板，与后台配置完全一致。
+  - 商品页仅注入 `<style id="furll-default-content-shell">` 补滚动容器与动态 rem 基准，
+    详情页注入同 id 的样式隐藏官方顶栏/侧栏；模块脚本、CSS、语言包来自官方 default 模板，
+    与后台配置完全一致。
 - **FurLLV10 未适配的产品选配 / 管理页面依赖本接口，插件必须安装；未安装时返回 404。**
 
 请求示例：

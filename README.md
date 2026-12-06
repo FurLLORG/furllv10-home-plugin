@@ -32,7 +32,7 @@ public/plugins/addon/furll_home/
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/console/v1/furll_home/home` | 首页轮播、推荐与合作伙伴 |
-| GET | `/console/v1/furll_home/default-cart-goods` | 官方商品配置页内容 |
+| GET | `/console/v1/furll_home/default-cart-goods` | 官方商品配置页内容（`goods_iframe.php`） |
 | GET | `/console/v1/furll_home/default-product-detail` | 官方产品详情页内容 |
 | POST | `/console/v1/furll_home/bill_monthly` | 最近12个月账单统计，需登录 |
 | GET | `/console/v1/furll_home/addons` | 已启用插件列表 |

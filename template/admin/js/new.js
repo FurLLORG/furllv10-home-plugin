@@ -13,7 +13,7 @@
       },
       data() {
         return {
-          activeTab: "banner",
+          activeTab: "homepage",
 
           // 通用
           submitLoading: false,
@@ -24,6 +24,13 @@
           uploadHeaders: {
             Authorization: "Bearer" + " " + localStorage.getItem("backJwt"),
           },
+
+          // 首页内容（首屏文案与 Logo、产品区文案）
+          homepageForm: { nav_logo: "", hero_logo: "", hero_title: "", hero_subtitle: "", products_title: "", products_desc: "" },
+          homepageRules: {},
+          navLogoFiles: [],
+          heroLogoFiles: [],
+          retainData: 1,
 
           // 轮播图
           bannerParams: { keywords: "", page: 1, limit: 20, orderby: "id", sort: "desc" },
@@ -95,6 +102,38 @@
       },
 
       methods: {
+        // ---------- 首页内容 ----------
+        onNavLogoUploadSuccess(file) {
+          if (file.response && file.response.url) {
+            this.homepageForm.nav_logo = file.response.url;
+          }
+        },
+        onNavLogoRemove() {
+          this.homepageForm.nav_logo = "";
+        },
+        onHeroLogoUploadSuccess(file) {
+          if (file.response && file.response.url) {
+            this.homepageForm.hero_logo = file.response.url;
+          }
+        },
+        onHeroLogoRemove() {
+          this.homepageForm.hero_logo = "";
+        },
+        async saveHomepage() {
+          this.submitLoading = true;
+          try {
+            const res = await updateFurllHomeConfig({
+              ...this.homepageForm,
+              retain_data: this.retainData,
+            });
+            this.$message.success(res.data.msg);
+          } catch (e) {
+            this.$message.error(e.data?.msg || lang.fail_message);
+          } finally {
+            this.submitLoading = false;
+          }
+        },
+
         // ---------- 轮播图 ----------
         async getBannerList(page = 1) {
           this.bannerParams.page = page;
@@ -291,8 +330,24 @@
             const res = await getFurllHomeConfig();
             const config = res.data.data.config || {};
             this.recommendEnabled = parseInt(config.recommend_enabled ?? "1");
+            this.retainData = parseInt(config.retain_data ?? "1");
+            this.homepageForm = {
+              nav_logo: config.nav_logo ?? "",
+              hero_logo: config.hero_logo ?? "",
+              hero_title: config.hero_title ?? "",
+              hero_subtitle: config.hero_subtitle ?? "",
+              products_title: config.products_title ?? "",
+              products_desc: config.products_desc ?? "",
+            };
+            this.navLogoFiles = this.homepageForm.nav_logo
+              ? [{ url: this.homepageForm.nav_logo, name: this.homepageForm.nav_logo.split("/").pop(), status: "success" }]
+              : [];
+            this.heroLogoFiles = this.homepageForm.hero_logo
+              ? [{ url: this.homepageForm.hero_logo, name: this.homepageForm.hero_logo.split("/").pop(), status: "success" }]
+              : [];
           } catch (e) {
             this.recommendEnabled = 1;
+            this.retainData = 1;
           }
         },
         async saveConfig(val) {

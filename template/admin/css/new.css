@@ -66,3 +66,13 @@
   margin-right: 12px;
   cursor: pointer;
 }
+
+.furll-home-config .furll-homepage-form {
+  max-width: 720px;
+}
+
+.furll-home-config .furll-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

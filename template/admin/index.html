@@ -3,6 +3,58 @@
 <div id="content" class="furll-home-config" v-cloak>
   <com-config>
     <t-tabs v-model="activeTab" class="furll-tabs">
+      <!-- 首页内容（首屏文案与 Logo、产品区文案） -->
+      <t-tab-panel value="homepage" :label="lang.homepage_content">
+        <t-card class="list-card-container">
+          <t-form label-align="right" label-width="110px" :data="homepageForm" ref="homepageForm" :rules="homepageRules"
+            class="furll-homepage-form">
+            <t-form-item :label="lang.nav_logo" name="nav_logo">
+              <t-upload theme="custom" v-model="navLogoFiles" :before-upload="beforeUpload" :action="uploadUrl"
+                :headers="uploadHeaders" :format-response="formatResponse" @success="onNavLogoUploadSuccess" @fail="handleFail"
+                @remove="onNavLogoRemove" accept="image/*" :show-upload-progress="true" :drag="false">
+                <t-button theme="default" class="upload">
+                  <t-icon name="cloud-upload" /> {{lang.upload_image}}
+                </t-button>
+              </t-upload>
+              <p class="upload-tip">{{lang.nav_logo_tip}}</p>
+              <t-input v-model="homepageForm.nav_logo" placeholder="或直接粘贴图片地址" />
+            </t-form-item>
+            <t-form-item :label="lang.hero_logo" name="hero_logo">
+              <t-upload theme="custom" v-model="heroLogoFiles" :before-upload="beforeUpload" :action="uploadUrl"
+                :headers="uploadHeaders" :format-response="formatResponse" @success="onHeroLogoUploadSuccess" @fail="handleFail"
+                @remove="onHeroLogoRemove" accept="image/*" :show-upload-progress="true" :drag="false">
+                <t-button theme="default" class="upload">
+                  <t-icon name="cloud-upload" /> {{lang.upload_image}}
+                </t-button>
+              </t-upload>
+              <p class="upload-tip">{{lang.hero_logo_tip}}</p>
+              <t-input v-model="homepageForm.hero_logo" placeholder="或直接粘贴图片地址" />
+            </t-form-item>
+            <t-form-item :label="lang.hero_title" name="hero_title">
+              <t-input v-model="homepageForm.hero_title" :placeholder="lang.hero_title_tip" />
+            </t-form-item>
+            <t-form-item :label="lang.hero_subtitle" name="hero_subtitle">
+              <t-textarea v-model="homepageForm.hero_subtitle" :placeholder="lang.hero_subtitle_tip" :maxlength="500" />
+            </t-form-item>
+            <t-form-item :label="lang.products_title" name="products_title">
+              <t-input v-model="homepageForm.products_title" :placeholder="lang.products_title_tip" />
+            </t-form-item>
+            <t-form-item :label="lang.products_desc" name="products_desc">
+              <t-textarea v-model="homepageForm.products_desc" :placeholder="lang.products_desc_tip" :maxlength="500" />
+            </t-form-item>
+            <t-form-item :label="lang.retain_data" name="retain_data">
+              <div class="furll-switch-row">
+                <t-switch v-model="retainData" :custom-value="[1,0]" />
+                <span class="recommend-toggle-tip">{{ retainData === 1 ? lang.retain_data_on_tip : lang.retain_data_off_tip }}</span>
+              </div>
+            </t-form-item>
+            <t-form-item label=" ">
+              <t-button theme="primary" :loading="submitLoading" @click="saveHomepage">{{lang.save}}</t-button>
+            </t-form-item>
+          </t-form>
+        </t-card>
+      </t-tab-panel>
+
       <!-- 轮播图 -->
       <t-tab-panel value="banner" :label="lang.banner_manage">
         <t-card class="list-card-container">
@@ -215,6 +267,6 @@
   </com-config>
 </div>
 
-<script src="/plugins/addon/furll_home/template/admin/lang/zh-cn.js"></script>
+<script src="/plugins/addon/furll_home/template/admin/lang/zh-cn.js?t=3"></script>
 <script src="/plugins/addon/furll_home/template/admin/api/new.js"></script>
-<script src="/plugins/addon/furll_home/template/admin/js/new.js?t=3"></script>
+<script src="/plugins/addon/furll_home/template/admin/js/new.js?t=5"></script>

@@ -1,6 +1,6 @@
 # furllv10-home-plugin
 
-FurLLV10的官网首页配置插件，后台维护轮播图、推荐产品与合作伙伴Logo，并提供会员中心首页统计与官方模板渲染接口。
+FurLLV10的官网首页配置插件，后台维护顶栏Logo、首屏文案与Logo、轮播图、推荐产品与合作伙伴Logo（Logo留空默认使用站点Logo），并提供会员中心首页统计与官方模板渲染接口。
 
 ## 环境
 
@@ -37,11 +37,11 @@ public/plugins/addon/furll_home/
 | POST | `/console/v1/furll_home/bill_monthly` | 最近12个月账单统计，需登录 |
 | GET | `/console/v1/furll_home/addons` | 已启用插件列表 |
 
-后台`/admin/v1/furll_home`提供轮播图、推荐产品、合作伙伴的增删改查与配置修改。完整请求响应见`api.md`。
+后台`/admin/v1/furll_home`提供首屏文案与Logo、轮播图、推荐产品、合作伙伴的增删改查与配置修改。完整请求响应见`api.md`。
 
 ## 说明
 
-卸载插件会删除全部相关数据表。FurLLV10未适配的产品选配与管理页面依赖`default-cart-goods`与`default-product-detail`接口。
+卸载插件默认保留全部数据表，重新安装不会清空已有配置；后台「首页内容 → 卸载保留数据」关闭后，卸载插件会删除全部相关数据表。FurLLV10未适配的产品选配与管理页面依赖`default-cart-goods`与`default-product-detail`接口。
 
 ## License
 

@@ -185,6 +185,12 @@ CSS;
      * @return string banners[].url - desc:跳转链接
      * @return string banners[].button_text - desc:按钮文本
      * @return string recommend_enabled - desc:推荐产品开关 0关闭1开启
+     * @return string nav_logo - desc:顶栏Logo图片地址
+     * @return string hero_logo - desc:首屏Logo图片地址
+     * @return string hero_title - desc:首屏标题
+     * @return string hero_subtitle - desc:首屏副标题
+     * @return string products_title - desc:产品区标题
+     * @return string products_desc - desc:产品区描述
      * @return array recommends - desc:推荐产品列表
      * @return int recommends[].id - desc:推荐产品ID
      * @return int recommends[].product_id - desc:商品ID
@@ -223,6 +229,14 @@ CSS;
                 'recommend_enabled' => (string)$recommendEnabled,
                 'recommends'        => $recommends['list'],
                 'partners'          => $partners['list'],
+                // 顶栏与首屏 Logo（后台独立配置，空值回退站点 Logo）
+                'nav_logo'          => (string)$FurllHomeConfigModel->getConfigValue('nav_logo', ''),
+                // 首屏与产品区文案（后台可配置，空值由官网前端回退默认文案）
+                'hero_logo'         => (string)$FurllHomeConfigModel->getConfigValue('hero_logo', ''),
+                'hero_title'        => (string)$FurllHomeConfigModel->getConfigValue('hero_title', '上云，不必东拼西凑。'),
+                'hero_subtitle'     => (string)$FurllHomeConfigModel->getConfigValue('hero_subtitle', '携手三大公有云，弹性计算、物理服务器、边缘加速一站配齐。按需付费，分钟级交付。'),
+                'products_title'    => (string)$FurllHomeConfigModel->getConfigValue('products_title', '提供企业一站式产品与服务'),
+                'products_desc'     => (string)$FurllHomeConfigModel->getConfigValue('products_desc', '携手三大公有云，提供快速、稳定、安全的全方位需求服务，帮助企业获得高效的动能'),
             ]
         ];
         return json($result);

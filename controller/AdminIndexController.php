@@ -461,6 +461,13 @@ class AdminIndexController extends PluginAdminBaseController
      * @url /admin/v1/furll_home/config
      * @method PUT
      * @param int recommend_enabled - desc:推荐产品开关 0关闭1开启 validate:optional
+     * @param string nav_logo - desc:顶栏Logo图片地址 validate:optional
+     * @param string hero_logo - desc:首屏Logo图片地址 validate:optional
+     * @param string hero_title - desc:首屏标题 validate:optional
+     * @param string hero_subtitle - desc:首屏副标题 validate:optional
+     * @param string products_title - desc:产品区标题 validate:optional
+     * @param string products_desc - desc:产品区描述 validate:optional
+     * @param int retain_data - desc:卸载插件时保留数据 0清空1保留 validate:optional
      */
     public function configUpdate()
     {
@@ -469,7 +476,21 @@ class AdminIndexController extends PluginAdminBaseController
         $FurllHomeConfigModel = new FurllHomeConfigModel();
 
         if (isset($param['recommend_enabled'])){
-            $FurllHomeConfigModel->setConfigValue('recommend_enabled', $param['recommend_enabled']);
+            $FurllHomeConfigModel->setConfigValue('recommend_enabled', (string)$param['recommend_enabled']);
+        }
+
+        // 顶栏与首屏 Logo 独立配置，以及首屏与产品区文案：官网首页展示内容由后台配置
+        $textKeys = ['nav_logo', 'hero_logo', 'hero_title', 'hero_subtitle', 'products_title', 'products_desc'];
+        foreach ($textKeys as $key) {
+            if (isset($param[$key])) {
+                $FurllHomeConfigModel->setConfigValue($key, (string)$param[$key]);
+            }
+        }
+
+        // 卸载插件时是否保留数据，默认保留
+        if (isset($param['retain_data'])){
+            $retain = (string)$param['retain_data'] === '0' ? '0' : '1';
+            $FurllHomeConfigModel->setConfigValue('retain_data', $retain);
         }
 
         return json(['status' => 200, 'msg' => lang_plugins('update_success')]);

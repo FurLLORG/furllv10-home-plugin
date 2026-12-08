@@ -1,7 +1,7 @@
 # FurLL 官网首页配置插件 - API 文档
 
-插件：`FurllHome` v1.1.0
-说明：为 FurLLV10 官网首页提供轮播图、推荐产品、合作伙伴 Logo 的配置，内置账单月度统计与已安装扩展列表接口（原 `rtapi/` 独立接口已融合进本插件），并提供官方 `pc/default` 模板内容渲染接口供 FurLLV10 未适配页面的 iframe 嵌入。
+插件：`FurllHome` v1.2.0
+说明：为 FurLLV10 官网首页提供首屏文案与 Logo、轮播图、推荐产品、合作伙伴 Logo 的配置，内置账单月度统计与已安装扩展列表接口（原 `rtapi/` 独立接口已融合进本插件），并提供官方 `pc/default` 模板内容渲染接口供 FurLLV10 未适配页面的 iframe 嵌入。
 
 ## 通用约定
 
@@ -21,7 +21,7 @@
 
 - URL：`GET /console/v1/furll_home/home`
 - 认证：无需登录
-- 说明：返回官网首页轮播图、推荐产品开关、推荐产品、合作伙伴 Logo。前端 `useFurllHome()` 调用，配置为空时回退内置静态数据。
+- 说明：返回官网首页首屏文案与 Logo、轮播图、推荐产品开关、推荐产品、合作伙伴 Logo。前端 `useFurllHome()` 调用，文案为空时回退内置静态数据。
 
 请求示例：
 
@@ -36,6 +36,12 @@ GET /console/v1/furll_home/home
   "status": 200,
   "msg": "请求成功",
   "data": {
+    "nav_logo": "/plugins/addon/furll_home/upload/nav-logo.png",
+    "hero_logo": "/plugins/addon/furll_home/upload/hero-logo.png",
+    "hero_title": "上云，不必东拼西凑。",
+    "hero_subtitle": "携手三大公有云，弹性计算、物理服务器、边缘加速一站配齐。按需付费，分钟级交付。",
+    "products_title": "提供企业一站式产品与服务",
+    "products_desc": "携手三大公有云，提供快速、稳定、安全的全方位需求服务，帮助企业获得高效的动能",
     "banners": [
       {
         "id": 1,
@@ -78,6 +84,12 @@ GET /console/v1/furll_home/home
 ```
 
 字段说明：
+- `nav_logo`：顶栏 Logo 图片地址，空串表示前端回退站点 Logo。
+- `hero_logo`：首屏 Logo 图片地址，空串表示前端回退站点 Logo。
+- `hero_title`：首屏主标题，空串回退前端内置文案。
+- `hero_subtitle`：首屏副标题，空串回退前端内置文案。
+- `products_title`：产品区标题，空串回退前端内置文案。
+- `products_desc`：产品区描述，空串回退前端内置文案。
 - `banners[]`：`title` 标题、`label` 导航标签、`description` 介绍、`image` 背景图、`url` 跳转链接、`button_text` 按钮文本、`sort` 排序。
 - `recommend_enabled`：推荐产品开关，`"1"` 开启、`"0"` 关闭（字符串）。
 - `recommends[]`：`name` 产品名称、`description` 介绍、`tag` 徽章、`price` 价格、`unit` 价格单位、`url` 跳转链接、`product_id` 关联商品 ID。
@@ -535,19 +547,46 @@ GET /admin/v1/furll_home/banner?keywords=&page=1&limit=20
 {
   "status": 200,
   "msg": "请求成功",
-  "data": { "config": { "recommend_enabled": "1" } }
+  "data": {
+    "config": {
+      "recommend_enabled": "1",
+      "nav_logo": "",
+      "hero_logo": "",
+      "hero_title": "上云，不必东拼西凑。",
+      "hero_subtitle": "携手三大公有云，弹性计算、物理服务器、边缘加速一站配齐。按需付费，分钟级交付。",
+      "products_title": "提供企业一站式产品与服务",
+      "products_desc": "携手三大公有云，提供快速、稳定、安全的全方位需求服务，帮助企业获得高效的动能",
+      "retain_data": "1"
+    }
+  }
 }
 ```
 
 #### 保存配置
 
 - URL：`PUT /admin/v1/furll_home/config`
-- 可选：`recommend_enabled`（`0` 关闭 / `1` 开启）
+- 可选字段：
+  - `recommend_enabled`（`0` 关闭 / `1` 开启）
+  - `nav_logo` 顶栏 Logo 图片地址
+  - `hero_logo` 首屏 Logo 图片地址
+  - `hero_title` 首屏主标题
+  - `hero_subtitle` 首屏副标题
+  - `products_title` 产品区标题
+  - `products_desc` 产品区描述
+  - `retain_data` 卸载插件时是否保留数据（`1` 保留，默认；`0` 清空）
 
 请求示例（JSON Body）：
 
 ```json
-{ "recommend_enabled": "1" }
+{
+  "nav_logo": "/plugins/addon/furll_home/upload/nav-logo.png",
+  "hero_logo": "/plugins/addon/furll_home/upload/hero-logo.png",
+  "hero_title": "上云，不必东拼西凑。",
+  "hero_subtitle": "携手三大公有云，弹性计算、物理服务器、边缘加速一站配齐。按需付费，分钟级交付。",
+  "products_title": "提供企业一站式产品与服务",
+  "products_desc": "携手三大公有云，提供快速、稳定、安全的全方位需求服务，帮助企业获得高效的动能",
+  "retain_data": "1"
+}
 ```
 
 响应示例：
@@ -555,6 +594,8 @@ GET /admin/v1/furll_home/banner?keywords=&page=1&limit=20
 ```json
 { "status": 200, "msg": "修改成功", "data": [] }
 ```
+
+说明：文案字段留空时前台回退内置默认文案；`retain_data` 默认 `1`，此时卸载插件保留全部数据表，重新安装不会清空已配置内容（安装时自动 `CREATE TABLE IF NOT EXISTS`，仅在空表时写入默认数据）。设为 `0` 时卸载插件将删除全部数据表。
 
 ---
 

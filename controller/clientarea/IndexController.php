@@ -221,6 +221,14 @@ CSS;
         $partners = $FurllHomePartnerModel->furllHomePartnerList($param, 'home');
         $recommendEnabled = $FurllHomeConfigModel->getConfigValue('recommend_enabled', '1');
 
+        // 图片统一返回绝对地址：官网前端可能在独立域名下运行，站内相对路径会落到错误域名导致 404
+        foreach ($banners['list'] as $key => $value) {
+            $banners['list'][$key]['image'] = $this->absoluteImageUrl($value['image'] ?? '');
+        }
+        foreach ($partners['list'] as $key => $value) {
+            $partners['list'][$key]['image'] = $this->absoluteImageUrl($value['image'] ?? '');
+        }
+
         $result = [
             'status' => 200,
             'msg' => lang_plugins('success_message'),
@@ -230,9 +238,9 @@ CSS;
                 'recommends'        => $recommends['list'],
                 'partners'          => $partners['list'],
                 // 顶栏与首屏 Logo（后台独立配置，空值回退站点 Logo）
-                'nav_logo'          => (string)$FurllHomeConfigModel->getConfigValue('nav_logo', ''),
+                'nav_logo'          => $this->absoluteImageUrl($FurllHomeConfigModel->getConfigValue('nav_logo', '')),
                 // 首屏与产品区文案（后台可配置，空值由官网前端回退默认文案）
-                'hero_logo'         => (string)$FurllHomeConfigModel->getConfigValue('hero_logo', ''),
+                'hero_logo'         => $this->absoluteImageUrl($FurllHomeConfigModel->getConfigValue('hero_logo', '')),
                 'hero_title'        => (string)$FurllHomeConfigModel->getConfigValue('hero_title', '上云，不必东拼西凑。'),
                 'hero_subtitle'     => (string)$FurllHomeConfigModel->getConfigValue('hero_subtitle', '携手三大公有云，弹性计算、物理服务器、边缘加速一站配齐。按需付费，分钟级交付。'),
                 'products_title'    => (string)$FurllHomeConfigModel->getConfigValue('products_title', '提供企业一站式产品与服务'),
@@ -240,6 +248,19 @@ CSS;
             ]
         ];
         return json($result);
+    }
+
+    /**
+     * 站内相对图片补全为当前请求域名的绝对地址。
+     * 外部链接、协议相对地址（//cdn...）与空值原样返回。
+     */
+    private function absoluteImageUrl($url)
+    {
+        $url = trim((string)$url);
+        if ($url === '' || substr($url, 0, 1) !== '/' || substr($url, 0, 2) === '//') {
+            return $url;
+        }
+        return request()->domain() . $url;
     }
 
     /**

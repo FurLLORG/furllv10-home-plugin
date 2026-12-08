@@ -54,6 +54,10 @@ class FurllHomeBannerModel extends Model
             ->select()
             ->toArray();
 
+        foreach ($list as $key => $value) {
+            $list[$key]['image'] = $this->normalizeImageUrl($value['image'] ?? '');
+        }
+
         if($app == 'home'){
             foreach ($list as $key => $value) {
                 unset($list[$key]['hidden'], $list[$key]['sort']);
@@ -73,7 +77,21 @@ class FurllHomeBannerModel extends Model
         if(empty($banner)){
             return (object)[];
         }
+        $banner->image = $this->normalizeImageUrl($banner->image);
         return $banner;
+    }
+
+    /**
+     * 旧版本默认轮播图写的是 FurLLV10 前端 /images/home/banners/banner-N.png，
+     * 插件静态目录里没有这些文件，后台预览和接口会 404。读取时兜底到插件内置图片，
+     * 不依赖是否执行过数据库迁移。
+     */
+    private function normalizeImageUrl($image)
+    {
+        if (preg_match('#^/images/home/banners/banner-([1-4])\.png$#', (string)$image, $matches)) {
+            return '/plugins/addon/furll_home/template/admin/img/banners/banner-' . $matches[1] . '.png';
+        }
+        return $image;
     }
 
     /**

@@ -19,7 +19,7 @@ class FurllHome extends Plugin
         'title'       => 'FurLL 官网首页配置',
         'description' => '配置 FurLLV10 官网首页：首屏文案与 Logo、轮播图、推荐产品、合作伙伴 Logo',
         'author'      => 'FurLLCN',  //开发者
-        'version'     => '1.2.0',      // 版本号
+        'version'     => '1.2.1',      // 版本号
     );
 
     /**
@@ -65,6 +65,60 @@ class FurllHome extends Plugin
             Db::name('addon_furll_home_config')->insertAll($rows);
         }
         return count($rows);
+    }
+
+    /**
+     * 默认轮播图图片路径。
+     * 图片放在插件自身静态目录，后台和前台都通过同一地址访问，不依赖 FurLLV10
+     * 前端 public/images 是否已经部署，避免后台预览空白、图片 404。
+     */
+    private function bannerImagePath($index)
+    {
+        return '/plugins/addon/furll_home/template/admin/img/banners/banner-' . (int)$index . '.png';
+    }
+
+    /** 默认轮播图数据（与 FurLLV10 首页内置 BANNERS 保持一致）。 */
+    private function bannerDefaults()
+    {
+        return [
+            ['title' => '高性能云服务器', 'label' => '高性能云', 'description' => '优质稳定网络，满血性能释放，高防不惧攻击', 'image' => $this->bannerImagePath(1), 'url' => '', 'button_text' => '立即购买', 'sort' => 0],
+            ['title' => '锐驰带宽 轻装上阵', 'label' => '锐驰带宽', 'description' => '提供高性价比的大带宽云服务器解决方案', 'image' => $this->bannerImagePath(2), 'url' => '', 'button_text' => '立即购买', 'sort' => 1],
+            ['title' => 'FurLL 易上云', 'label' => '易上云', 'description' => '简单易上手 高性价比的香港云服务器方案', 'image' => $this->bannerImagePath(3), 'url' => '', 'button_text' => '快速上云', 'sort' => 2],
+            ['title' => 'AI 智防引擎', 'label' => '智防引擎', 'description' => '提供完善高性价比的安全边缘分发服务', 'image' => $this->bannerImagePath(4), 'url' => '', 'button_text' => '立即体验', 'sort' => 3],
+        ];
+    }
+
+    /** 空表时写入默认轮播图，已有数据一律保留。 */
+    private function seedDefaultBanners()
+    {
+        if (Db::name('addon_furll_home_banner')->count() > 0) {
+            return;
+        }
+
+        $now = time();
+        $banners = $this->bannerDefaults();
+        foreach ($banners as $key => $value) {
+            $banners[$key]['hidden'] = 0;
+            $banners[$key]['admin_id'] = 0;
+            $banners[$key]['create_time'] = $now;
+            $banners[$key]['update_time'] = $now;
+        }
+        Db::name('addon_furll_home_banner')->insertAll($banners);
+    }
+
+    /**
+     * 把旧版本默认轮播图的前端路径迁移到插件内置图片。
+     * 旧路径 /images/home/banners/banner-N.png 只存在于 FurLLV10 前端产物中，
+     * 后台插件页与尚未部署前端资源的环境会 404。
+     */
+    private function migrateDefaultBannerImages()
+    {
+        $now = time();
+        for ($i = 1; $i <= 4; $i++) {
+            Db::name('addon_furll_home_banner')
+                ->where('image', '/images/home/banners/banner-' . $i . '.png')
+                ->update(['image' => $this->bannerImagePath($i), 'update_time' => $now]);
+        }
     }
 
     # 插件安装
@@ -140,22 +194,7 @@ class FurllHome extends Plugin
         $now = time();
 
         // 以下默认数据仅在空表时写入：保留数据后重装不会覆盖已有配置
-        if (Db::name('addon_furll_home_banner')->count() == 0) {
-            # 默认轮播图（与 FurLLV10 首页内置 BANNERS 保持一致）
-            $banners = [
-                ['title' => '高性能云服务器', 'label' => '高性能云', 'description' => '优质稳定网络，满血性能释放，高防不惧攻击', 'image' => '/images/home/banners/banner-1.png', 'url' => '', 'button_text' => '立即购买', 'sort' => 0],
-                ['title' => '锐驰带宽 轻装上阵', 'label' => '锐驰带宽', 'description' => '提供高性价比的大带宽云服务器解决方案', 'image' => '/images/home/banners/banner-2.png', 'url' => '', 'button_text' => '立即购买', 'sort' => 1],
-                ['title' => 'FurLL 易上云', 'label' => '易上云', 'description' => '简单易上手 高性价比的香港云服务器方案', 'image' => '/images/home/banners/banner-3.png', 'url' => '', 'button_text' => '快速上云', 'sort' => 2],
-                ['title' => 'AI 智防引擎', 'label' => '智防引擎', 'description' => '提供完善高性价比的安全边缘分发服务', 'image' => '/images/home/banners/banner-4.png', 'url' => '', 'button_text' => '立即体验', 'sort' => 3],
-            ];
-            foreach ($banners as $key => $value) {
-                $banners[$key]['hidden'] = 0;
-                $banners[$key]['admin_id'] = 0;
-                $banners[$key]['create_time'] = $now;
-                $banners[$key]['update_time'] = $now;
-            }
-            Db::name('addon_furll_home_banner')->insertAll($banners);
-        }
+        $this->seedDefaultBanners();
 
         if (Db::name('addon_furll_home_recommend')->count() == 0) {
             # 默认推荐产品（与 FurLLV10 首页内置 HERO_RECOMMENDS 保持一致）
@@ -225,6 +264,10 @@ class FurllHome extends Plugin
         // 旧版本升级后补齐新增配置项（首屏文案、产品区文案、卸载保留数据开关）
         try {
             $this->fillMissingConfigs();
+            // 旧版本默认轮播图指向 FurLLV10 前端 /images/...，插件后台预览会 404，升级时迁移到插件内置图片
+            $this->migrateDefaultBannerImages();
+            // 老版本安装时没有写入默认轮播图，空表时补一份，避免后台列表空白
+            $this->seedDefaultBanners();
         } catch (\Throwable $e) {
             // 配置表缺失时按全新安装处理
             return $this->install();

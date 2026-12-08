@@ -1,6 +1,6 @@
 # FurLL 官网首页配置插件 - API 文档
 
-插件：`FurllHome` v1.2.0
+插件：`FurllHome` v1.2.1
 说明：为 FurLLV10 官网首页提供首屏文案与 Logo、轮播图、推荐产品、合作伙伴 Logo 的配置，内置账单月度统计与已安装扩展列表接口（原 `rtapi/` 独立接口已融合进本插件），并提供官方 `pc/default` 模板内容渲染接口供 FurLLV10 未适配页面的 iframe 嵌入。
 
 ## 通用约定
@@ -48,7 +48,7 @@ GET /console/v1/furll_home/home
         "title": "高性能云服务器",
         "label": "高性能云",
         "description": "优质稳定网络，满血性能释放，高防不惧攻击",
-        "image": "/images/home/banners/banner-1.png",
+        "image": "https://your-domain.com/plugins/addon/furll_home/template/admin/img/banners/banner-1.png",
         "url": "",
         "button_text": "立即购买",
         "sort": 0,
@@ -73,7 +73,7 @@ GET /console/v1/furll_home/home
       {
         "id": 1,
         "name": "FurTech",
-        "image": "/images/home/partners/67a8c647a0e80.png",
+        "image": "https://your-domain.com/plugins/addon/furll_home/template/admin/img/partners/furll.png",
         "url": "",
         "wall": 1,
         "create_time": 1786275400
@@ -248,7 +248,7 @@ GET /admin/v1/furll_home/banner?keywords=&page=1&limit=20
         "title": "高性能云服务器",
         "label": "高性能云",
         "description": "优质稳定网络，满血性能释放，高防不惧攻击",
-        "image": "/images/home/banners/banner-1.png",
+        "image": "/plugins/addon/furll_home/template/admin/img/banners/banner-1.png",
         "url": "",
         "button_text": "立即购买",
         "sort": 0,
@@ -288,7 +288,7 @@ GET /admin/v1/furll_home/banner?keywords=&page=1&limit=20
   "title": "高性能云服务器",
   "label": "高性能云",
   "description": "优质稳定网络，满血性能释放，高防不惧攻击",
-  "image": "/images/home/banners/banner-1.png",
+  "image": "/plugins/addon/furll_home/template/admin/img/banners/banner-1.png",
   "url": "",
   "button_text": "立即购买",
   "sort": 0,
@@ -454,7 +454,7 @@ GET /admin/v1/furll_home/banner?keywords=&page=1&limit=20
       {
         "id": 1,
         "name": "FurTech",
-        "image": "/images/home/partners/67a8c647a0e80.png",
+        "image": "/plugins/addon/furll_home/template/admin/img/partners/furll.png",
         "url": "",
         "wall": 1,
         "sort": 0,
@@ -492,7 +492,7 @@ GET /admin/v1/furll_home/banner?keywords=&page=1&limit=20
 ```json
 {
   "name": "FurTech",
-  "image": "/images/home/partners/67a8c647a0e80.png",
+  "image": "/plugins/addon/furll_home/template/admin/img/partners/furll.png",
   "url": "",
   "wall": 1,
   "sort": 0,
@@ -613,5 +613,7 @@ GET /admin/v1/furll_home/banner?keywords=&page=1&limit=20
 
 ## 四、图片地址说明
 
-- 前台/后台使用 `/images/home/banners/*.jpg`、`/images/home/partners/*.png` 形式的站内相对路径。
-- 部署时这些图片由 FurLLV10 构建脚本复制到系统 `public/images/` 下，URL 即站点根 `/images/...`。
+- 默认轮播图与合作伙伴 Logo 存放在插件静态目录 `template/admin/img/banners/`、`template/admin/img/partners/` 下，数据库保存 `/plugins/addon/furll_home/template/admin/img/...` 形式的站内相对路径，插件安装即可访问，不依赖 FurLLV10 前端产物是否已部署。
+- 前台 `home` 接口会把站内相对图片补全为当前域名的绝对地址（外部链接原样返回）；后台列表保持相对路径，由后台页面所在域名解析。
+- 旧版本默认轮播图使用的 `/images/home/banners/banner-*.png` 会在插件升级时迁移到插件内置图片，读取时也会自动兜底，避免后台预览空白与 404。
+- 后台上传的图片由系统上传接口返回绝对地址，按原样保存和展示。

@@ -14,6 +14,7 @@ return [
                 'url' => 'index',
                 'auth_rule' => [
                     'addon\furll_home\controller\AdminIndexController::bannerList',
+                    'addon\furll_home\controller\AdminIndexController::heroList',
                     'addon\furll_home\controller\AdminIndexController::recommendList',
                     'addon\furll_home\controller\AdminIndexController::partnerList',
                     'addon\furll_home\controller\AdminIndexController::configDetail',
@@ -29,6 +30,17 @@ return [
                     'addon\furll_home\controller\AdminIndexController::deleteBanner',
                 ],
                 'description' => '轮播图管理',
+            ],
+            [
+                'title' => 'auth_site_management_furll_home_hero',
+                'url' => '',
+                'auth_rule' => [
+                    'addon\furll_home\controller\AdminIndexController::createHero',
+                    'addon\furll_home\controller\AdminIndexController::updateHero',
+                    'addon\furll_home\controller\AdminIndexController::deleteHero',
+                    'addon\furll_home\controller\AdminIndexController::heroVideoUpload',
+                ],
+                'description' => '首屏视频管理',
             ],
             [
                 'title' => 'auth_site_management_furll_home_recommend',

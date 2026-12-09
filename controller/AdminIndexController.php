@@ -3,6 +3,7 @@ namespace addon\furll_home\controller;
 
 use app\event\controller\PluginAdminBaseController;
 use addon\furll_home\model\FurllHomeBannerModel;
+use addon\furll_home\model\FurllHomeHeroModel;
 use addon\furll_home\model\FurllHomeRecommendModel;
 use addon\furll_home\model\FurllHomePartnerModel;
 use addon\furll_home\model\FurllHomeConfigModel;
@@ -164,6 +165,204 @@ class AdminIndexController extends PluginAdminBaseController
         $result = $FurllHomeBannerModel->deleteFurllHomeBanner($param['id']);
 
         return json($result);
+    }
+
+    /**
+     * @title 首屏视频列表
+     * @desc 首屏视频列表
+     * @author FurLLCN
+     * @version v1
+     * @url /admin/v1/furll_home/hero
+     * @method GET
+     * @param string keywords - desc:关键字,搜索范围:标题 validate:optional
+     * @return array list - desc:首屏视频
+     */
+    public function heroList()
+    {
+        $param = array_merge($this->request->param(), ['page' => $this->request->page, 'limit' => $this->request->limit, 'sort' => $this->request->sort]);
+
+        $FurllHomeHeroModel = new FurllHomeHeroModel();
+        $data = $FurllHomeHeroModel->furllHomeHeroList($param, 'admin');
+
+        $result = [
+            'status' => 200,
+            'msg' => lang_plugins('success_message'),
+            'data' => $data
+        ];
+        return json($result);
+    }
+
+    /**
+     * @title 首屏视频详情
+     * @desc 首屏视频详情
+     * @url /admin/v1/furll_home/hero/:id
+     * @method GET
+     * @param int id - desc:首屏视频ID validate:required
+     */
+    public function heroDetail()
+    {
+        $param = $this->request->param();
+
+        $FurllHomeHeroModel = new FurllHomeHeroModel();
+        $hero = $FurllHomeHeroModel->furllHomeHeroDetail($param['id']);
+
+        $result = [
+            'status' => 200,
+            'msg' => lang_plugins('success_message'),
+            'data' => [
+                'hero' => $hero
+            ]
+        ];
+        return json($result);
+    }
+
+    /**
+     * @title 添加首屏视频
+     * @desc 添加首屏视频
+     * @url /admin/v1/furll_home/hero
+     * @method POST
+     * @param string title - desc:标题 validate:required
+     * @param string label - desc:左侧菜单标签 validate:optional
+     * @param string subtitle - desc:副标题 validate:optional
+     * @param string video - desc:背景视频地址 validate:optional
+     * @param string url - desc:主按钮链接 validate:optional
+     * @param string button_text - desc:主按钮文本 validate:optional
+     * @param string sub_url - desc:次按钮链接 validate:optional
+     * @param string sub_button_text - desc:次按钮文本 validate:optional
+     * @param int sort - desc:排序 validate:optional
+     * @param int hidden - desc:0显示1隐藏 validate:optional
+     */
+    public function createHero()
+    {
+        $param = $this->request->param();
+
+        if (!$this->validate->scene('create_hero')->check($param)){
+            return json(['status' => 400, 'msg' => lang_plugins($this->validate->getError())]);
+        }
+
+        // 显示状态的首屏视频最多5个（与官网左侧菜单项数一致）
+        if (($param['hidden'] ?? 0) == 0){
+            $visibleCount = (new FurllHomeHeroModel())->where('hidden', 0)->count();
+            if ($visibleCount >= 5){
+                return json(['status' => 400, 'msg' => lang_plugins('hero_max_tip')]);
+            }
+        }
+
+        $FurllHomeHeroModel = new FurllHomeHeroModel();
+        $result = $FurllHomeHeroModel->createFurllHomeHero($param);
+
+        return json($result);
+    }
+
+    /**
+     * @title 修改首屏视频
+     * @desc 修改首屏视频
+     * @url /admin/v1/furll_home/hero/:id
+     * @method PUT
+     * @param int id - desc:首屏视频ID validate:required
+     * @param string title - desc:标题 validate:required
+     * @param string label - desc:左侧菜单标签 validate:optional
+     * @param string subtitle - desc:副标题 validate:optional
+     * @param string video - desc:背景视频地址 validate:optional
+     * @param string url - desc:主按钮链接 validate:optional
+     * @param string button_text - desc:主按钮文本 validate:optional
+     * @param string sub_url - desc:次按钮链接 validate:optional
+     * @param string sub_button_text - desc:次按钮文本 validate:optional
+     * @param int sort - desc:排序 validate:optional
+     * @param int hidden - desc:0显示1隐藏 validate:optional
+     */
+    public function updateHero()
+    {
+        $param = $this->request->param();
+
+        if (!$this->validate->scene('update_hero')->check($param)){
+            return json(['status' => 400, 'msg' => lang_plugins($this->validate->getError())]);
+        }
+
+        // 显示状态的首屏视频最多5个（排除当前记录）
+        $hero = (new FurllHomeHeroModel())->find($param['id']);
+        $newHidden = isset($param['hidden']) ? $param['hidden'] : ($hero['hidden'] ?? 0);
+        if ($newHidden == 0){
+            $visibleCount = (new FurllHomeHeroModel())->where('hidden', 0)->where('id', '<>', $param['id'])->count();
+            if ($visibleCount >= 5){
+                return json(['status' => 400, 'msg' => lang_plugins('hero_max_tip')]);
+            }
+        }
+
+        $FurllHomeHeroModel = new FurllHomeHeroModel();
+        $result = $FurllHomeHeroModel->updateFurllHomeHero($param);
+
+        return json($result);
+    }
+
+    /**
+     * @title 删除首屏视频
+     * @desc 删除首屏视频
+     * @url /admin/v1/furll_home/hero/:id
+     * @method DELETE
+     * @param int id - desc:首屏视频ID validate:required
+     */
+    public function deleteHero()
+    {
+        $param = $this->request->param();
+
+        if (!$this->validate->scene('delete')->check($param)){
+            return json(['status' => 400, 'msg' => lang_plugins($this->validate->getError())]);
+        }
+
+        $FurllHomeHeroModel = new FurllHomeHeroModel();
+        $result = $FurllHomeHeroModel->deleteFurllHomeHero($param['id']);
+
+        return json($result);
+    }
+
+    /**
+     * @title 上传首屏视频
+     * @desc 上传首屏视频（mp4/webm/ogg，最大150M）
+     * @url /admin/v1/furll_home/hero/upload
+     * @method POST
+     * @param resource file - desc:视频文件 validate:required
+     * @return string save_name - desc:文件名
+     * @return string image_url - desc:视频地址
+     */
+    public function heroVideoUpload()
+    {
+        $file = $this->request->file('file');
+        if (empty($file)) {
+            return json(['status' => 400, 'msg' => lang_plugins('param_error')]);
+        }
+
+        $ext = strtolower((string)$file->getOriginalExtension());
+        if (!in_array($ext, ['mp4', 'webm', 'ogg'], true)) {
+            return json(['status' => 400, 'msg' => lang_plugins('hero_video_ext_error')]);
+        }
+        if ($file->getSize() > 150 * 1024 * 1024) {
+            return json(['status' => 400, 'msg' => lang_plugins('hero_video_size_error')]);
+        }
+
+        $dir = WEB_ROOT . 'upload/common/default/';
+        if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
+            return json(['status' => 400, 'msg' => lang_plugins('upload_fail')]);
+        }
+
+        try {
+            $saveName = md5(uniqid()) . time() . '.' . $ext;
+            $info = $file->move($dir, $saveName);
+        } catch (\Throwable $e) {
+            return json(['status' => 400, 'msg' => lang_plugins('upload_fail')]);
+        }
+        if (empty($info)) {
+            return json(['status' => 400, 'msg' => lang_plugins('upload_fail')]);
+        }
+
+        return json([
+            'status' => 200,
+            'msg'    => lang_plugins('success_message'),
+            'data'   => [
+                'save_name' => $saveName,
+                'image_url' => request()->domain() . '/upload/common/default/' . $saveName,
+            ],
+        ]);
     }
 
     /**
@@ -438,6 +637,7 @@ class AdminIndexController extends PluginAdminBaseController
      * @desc 获取配置
      * @url /admin/v1/furll_home/config
      * @method GET
+     * @return string home_style - desc:首页样式 1经典首屏2视频Hero
      * @return string recommend_enabled - desc:推荐产品开关 0关闭1开启
      */
     public function configDetail()
@@ -460,6 +660,7 @@ class AdminIndexController extends PluginAdminBaseController
      * @desc 保存配置
      * @url /admin/v1/furll_home/config
      * @method PUT
+     * @param int home_style - desc:首页样式 1经典首屏2视频Hero validate:optional
      * @param int recommend_enabled - desc:推荐产品开关 0关闭1开启 validate:optional
      * @param string nav_logo - desc:顶栏Logo图片地址 validate:optional
      * @param string hero_logo - desc:首屏Logo图片地址 validate:optional
@@ -474,6 +675,12 @@ class AdminIndexController extends PluginAdminBaseController
         $param = $this->request->param();
 
         $FurllHomeConfigModel = new FurllHomeConfigModel();
+
+        // 首页样式：1 经典首屏 2 视频 Hero（默认）
+        if (isset($param['home_style'])){
+            $homeStyle = (string)$param['home_style'] === '1' ? '1' : '2';
+            $FurllHomeConfigModel->setConfigValue('home_style', $homeStyle);
+        }
 
         if (isset($param['recommend_enabled'])){
             $FurllHomeConfigModel->setConfigValue('recommend_enabled', (string)$param['recommend_enabled']);

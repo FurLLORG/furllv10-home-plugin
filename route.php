@@ -47,6 +47,20 @@ Route::group(DIR_ADMIN . '/v1',function (){
     Route::delete('furll_home/banner/:id', "\\addon\\furll_home\\controller\\AdminIndexController@deleteBanner")
         ->append(['_plugin'=>'furll_home','_controller'=>'admin_index','_action'=>'delete_banner']);
 
+    # 首屏视频（视频 Hero）
+    Route::get('furll_home/hero', "\\addon\\furll_home\\controller\\AdminIndexController@heroList")
+        ->append(['_plugin'=>'furll_home','_controller'=>'admin_index','_action'=>'hero_list']);
+    Route::post('furll_home/hero/upload', "\\addon\\furll_home\\controller\\AdminIndexController@heroVideoUpload")
+        ->append(['_plugin'=>'furll_home','_controller'=>'admin_index','_action'=>'hero_upload']);
+    Route::get('furll_home/hero/:id', "\\addon\\furll_home\\controller\\AdminIndexController@heroDetail")
+        ->append(['_plugin'=>'furll_home','_controller'=>'admin_index','_action'=>'hero_detail']);
+    Route::post('furll_home/hero', "\\addon\\furll_home\\controller\\AdminIndexController@createHero")
+        ->append(['_plugin'=>'furll_home','_controller'=>'admin_index','_action'=>'create_hero']);
+    Route::put('furll_home/hero/:id', "\\addon\\furll_home\\controller\\AdminIndexController@updateHero")
+        ->append(['_plugin'=>'furll_home','_controller'=>'admin_index','_action'=>'update_hero']);
+    Route::delete('furll_home/hero/:id', "\\addon\\furll_home\\controller\\AdminIndexController@deleteHero")
+        ->append(['_plugin'=>'furll_home','_controller'=>'admin_index','_action'=>'delete_hero']);
+
     # 推荐产品
     Route::get('furll_home/recommend', "\\addon\\furll_home\\controller\\AdminIndexController@recommendList")
         ->append(['_plugin'=>'furll_home','_controller'=>'admin_index','_action'=>'recommend_list']);

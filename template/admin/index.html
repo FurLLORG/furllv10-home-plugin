@@ -8,6 +8,15 @@
         <t-card class="list-card-container">
           <t-form label-align="right" label-width="110px" :data="homepageForm" ref="homepageForm" :rules="homepageRules"
             class="furll-homepage-form">
+            <t-form-item :label="lang.home_style" name="home_style">
+              <div class="furll-switch-row">
+                <t-radio-group v-model="homeStyle">
+                  <t-radio-button :value="1">{{lang.home_style_classic}}</t-radio-button>
+                  <t-radio-button :value="2">{{lang.home_style_video}}</t-radio-button>
+                </t-radio-group>
+                <span class="recommend-toggle-tip">{{lang.home_style_tip}}</span>
+              </div>
+            </t-form-item>
             <t-form-item :label="lang.nav_logo" name="nav_logo">
               <t-upload theme="custom" v-model="navLogoFiles" :before-upload="beforeUpload" :action="uploadUrl"
                 :headers="uploadHeaders" :format-response="formatResponse" @success="onNavLogoUploadSuccess" @fail="handleFail"
@@ -80,6 +89,36 @@
             <template #op="slotProps">
               <t-icon name="edit-1" color="#0052D9" @click="openBannerDialog(slotProps.row)" class="common-look"></t-icon>
               <t-icon name="delete" color="#0052D9" class="common-look" @click="deleteRow('banner', slotProps.row)"></t-icon>
+            </template>
+          </t-table>
+        </t-card>
+      </t-tab-panel>
+
+      <!-- 首屏视频（视频 Hero） -->
+      <t-tab-panel value="hero" :label="lang.hero_manage">
+        <t-card class="list-card-container">
+          <div class="common-header flex">
+            <div class="tabs flex">
+              <t-button theme="primary" @click="openHeroDialog()">{{lang.add_hero}}</t-button>
+            </div>
+            <div class="flex">
+              <t-input v-model="heroParams.keywords" @keypress.enter.native="getHeroList(1)" class="search-input"
+                :placeholder="lang.search_placeholder" clearable @clear="getHeroList(1)">
+              </t-input>
+              <t-button @click="getHeroList(1)">{{lang.query}}</t-button>
+            </div>
+          </div>
+          <t-table hover row-key="id" :loading="heroLoading" :data="heroList" :columns="heroColumns">
+            <template #video="slotProps">
+              <video v-if="slotProps.row.video" :src="slotProps.row.video" class="furll-video-thumb" muted preload="metadata"></video>
+              <span v-else>-</span>
+            </template>
+            <template #hidden="slotProps">
+              <t-switch :value="Number(slotProps.row.hidden) === 0" @change="onSwitch('hero', slotProps.row)" />
+            </template>
+            <template #op="slotProps">
+              <t-icon name="edit-1" color="#0052D9" @click="openHeroDialog(slotProps.row)" class="common-look"></t-icon>
+              <t-icon name="delete" color="#0052D9" class="common-look" @click="deleteRow('hero', slotProps.row)"></t-icon>
             </template>
           </t-table>
         </t-card>
@@ -185,6 +224,50 @@
       <div class="com-f-btn" style="text-align: center; margin-top: 20px;">
         <t-button theme="primary" @click="saveBanner" :loading="submitLoading">{{lang.save}}</t-button>
         <t-button theme="default" @click="closeBannerDialog">{{lang.cancel}}</t-button>
+      </div>
+    </t-dialog>
+
+    <!-- 首屏视频编辑弹窗 -->
+    <t-dialog :header="heroForm.id ? lang.edit_hero : lang.add_hero" placement="center" :visible.sync="heroVisible" :on-close="closeHeroDialog" width="720px" :footer="false">
+      <t-form label-align="right" :data="heroForm" ref="heroForm" :rules="heroRules">
+        <t-form-item :label="lang.hero_label" name="label">
+          <t-input :placeholder="lang.hero_label_tip" v-model="heroForm.label" />
+        </t-form-item>
+        <t-form-item :label="lang.hero_title" name="title">
+          <t-input :placeholder="lang.input" v-model="heroForm.title" />
+        </t-form-item>
+        <t-form-item :label="lang.hero_subtitle" name="subtitle">
+          <t-textarea :placeholder="lang.input" v-model="heroForm.subtitle" :maxlength="500" />
+        </t-form-item>
+        <t-form-item :label="lang.hero_video" name="video">
+          <t-upload theme="custom" v-model="heroVideoFiles" :before-upload="beforeUpload" :action="heroUploadUrl"
+            :headers="uploadHeaders" :format-response="formatResponse" @success="onHeroUploadSuccess" @fail="handleFail" @remove="onHeroRemove" accept="video/mp4,video/webm,video/ogg" :show-upload-progress="true" :drag="false">
+            <t-button theme="default" class="upload">
+              <t-icon name="cloud-upload" /> {{lang.upload_video}}
+            </t-button>
+          </t-upload>
+          <p class="upload-tip">{{lang.upload_video_tip}}</p>
+          <t-input v-model="heroForm.video" placeholder="或直接粘贴视频地址" />
+        </t-form-item>
+        <t-form-item :label="lang.hero_button_text" name="button_text">
+          <t-input :placeholder="lang.input" v-model="heroForm.button_text" />
+        </t-form-item>
+        <t-form-item :label="lang.hero_url" name="url">
+          <t-input :placeholder="lang.input" v-model="heroForm.url" />
+        </t-form-item>
+        <t-form-item :label="lang.hero_sub_button_text" name="sub_button_text">
+          <t-input :placeholder="lang.input" v-model="heroForm.sub_button_text" />
+        </t-form-item>
+        <t-form-item :label="lang.hero_sub_url" name="sub_url">
+          <t-input :placeholder="lang.input" v-model="heroForm.sub_url" />
+        </t-form-item>
+        <t-form-item :label="lang.sort" name="sort">
+          <t-input-number v-model="heroForm.sort" :min="0" />
+        </t-form-item>
+      </t-form>
+      <div class="com-f-btn" style="text-align: center; margin-top: 20px;">
+        <t-button theme="primary" @click="saveHero" :loading="submitLoading">{{lang.save}}</t-button>
+        <t-button theme="default" @click="closeHeroDialog">{{lang.cancel}}</t-button>
       </div>
     </t-dialog>
 

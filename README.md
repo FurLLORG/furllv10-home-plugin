@@ -1,6 +1,6 @@
 # furllv10-home-plugin
 
-FurLLV10的官网首页配置插件，后台维护顶栏Logo、首屏文案与Logo、轮播图、推荐产品与合作伙伴Logo（Logo留空默认使用站点Logo），并提供会员中心首页统计与官方模板渲染接口。
+FurLLV10的官网首页配置插件，后台维护首页样式、顶栏Logo、首屏文案与Logo、首屏视频、轮播图、推荐产品与合作伙伴Logo（Logo留空默认使用站点Logo），并提供会员中心首页统计与官方模板渲染接口。
 
 ## 环境
 
@@ -23,6 +23,7 @@ public/plugins/addon/furll_home/
 | 表 | 说明 |
 | --- | --- |
 | `addon_furll_home_banner` | 轮播图 |
+| `addon_furll_home_hero` | 首屏视频（视频 Hero） |
 | `addon_furll_home_recommend` | 推荐产品 |
 | `addon_furll_home_partner` | 合作伙伴Logo |
 | `addon_furll_home_config` | 全局配置 |
@@ -31,13 +32,13 @@ public/plugins/addon/furll_home/
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/console/v1/furll_home/home` | 首页轮播、推荐与合作伙伴 |
+| GET | `/console/v1/furll_home/home` | 首页样式、首屏视频、轮播、推荐与合作伙伴 |
 | GET | `/console/v1/furll_home/default-cart-goods` | 官方商品配置页内容（`goods_iframe.php`） |
 | GET | `/console/v1/furll_home/default-product-detail` | 官方产品详情页内容 |
 | POST | `/console/v1/furll_home/bill_monthly` | 最近12个月账单统计，需登录 |
 | GET | `/console/v1/furll_home/addons` | 已启用插件列表 |
 
-后台`/admin/v1/furll_home`提供首屏文案与Logo、轮播图、推荐产品、合作伙伴的增删改查与配置修改。完整请求响应见`api.md`。
+后台`/admin/v1/furll_home`提供首页样式、首屏文案与Logo、首屏视频、轮播图、推荐产品、合作伙伴的增删改查与配置修改。首屏视频支持 mp4/webm/ogg 上传，默认使用插件内置`template/admin/video/hero-1.webm`。完整请求响应见`api.md`。
 
 ## 说明
 

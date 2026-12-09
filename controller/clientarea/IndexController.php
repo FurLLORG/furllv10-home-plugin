@@ -3,6 +3,7 @@ namespace addon\furll_home\controller\clientarea;
 
 use app\event\controller\PluginBaseController;
 use addon\furll_home\model\FurllHomeBannerModel;
+use addon\furll_home\model\FurllHomeHeroModel;
 use addon\furll_home\model\FurllHomeRecommendModel;
 use addon\furll_home\model\FurllHomePartnerModel;
 use addon\furll_home\model\FurllHomeConfigModel;
@@ -173,7 +174,7 @@ CSS;
 
     /**
      * @title 官网首页配置
-     * @desc 返回 FurLLV10 官网首页渲染所需的轮播图、推荐产品、合作伙伴 Logo 配置
+     * @desc 返回 FurLLV10 官网首页渲染所需的首页样式、首屏视频、轮播图、推荐产品、合作伙伴 Logo 配置
      * @url /console/v1/furll_home/home
      * @method GET
      * @return array banners - desc:轮播图列表
@@ -184,6 +185,17 @@ CSS;
      * @return string banners[].image - desc:背景图
      * @return string banners[].url - desc:跳转链接
      * @return string banners[].button_text - desc:按钮文本
+     * @return string home_style - desc:首页样式 1经典首屏2视频Hero
+     * @return array hero_videos - desc:首屏视频列表
+     * @return int hero_videos[].id - desc:首屏视频ID
+     * @return string hero_videos[].label - desc:左侧菜单标签
+     * @return string hero_videos[].title - desc:标题
+     * @return string hero_videos[].subtitle - desc:副标题
+     * @return string hero_videos[].video - desc:背景视频
+     * @return string hero_videos[].url - desc:主按钮链接
+     * @return string hero_videos[].button_text - desc:主按钮文本
+     * @return string hero_videos[].sub_url - desc:次按钮链接
+     * @return string hero_videos[].sub_button_text - desc:次按钮文本
      * @return string recommend_enabled - desc:推荐产品开关 0关闭1开启
      * @return string nav_logo - desc:顶栏Logo图片地址
      * @return string hero_logo - desc:首屏Logo图片地址
@@ -210,6 +222,7 @@ CSS;
     public function home()
     {
         $FurllHomeBannerModel = new FurllHomeBannerModel();
+        $FurllHomeHeroModel = new FurllHomeHeroModel();
         $FurllHomeRecommendModel = new FurllHomeRecommendModel();
         $FurllHomePartnerModel = new FurllHomePartnerModel();
         $FurllHomeConfigModel = new FurllHomeConfigModel();
@@ -217,13 +230,17 @@ CSS;
         $param = ['page' => 1, 'limit' => 1000];
 
         $banners = $FurllHomeBannerModel->furllHomeBannerList($param, 'home');
+        $heroVideos = $FurllHomeHeroModel->furllHomeHeroList($param, 'home');
         $recommends = $FurllHomeRecommendModel->furllHomeRecommendList($param, 'home');
         $partners = $FurllHomePartnerModel->furllHomePartnerList($param, 'home');
         $recommendEnabled = $FurllHomeConfigModel->getConfigValue('recommend_enabled', '1');
 
-        // 图片统一返回绝对地址：官网前端可能在独立域名下运行，站内相对路径会落到错误域名导致 404
+        // 图片/视频统一返回绝对地址：官网前端可能在独立域名下运行，站内相对路径会落到错误域名导致 404
         foreach ($banners['list'] as $key => $value) {
             $banners['list'][$key]['image'] = $this->absoluteImageUrl($value['image'] ?? '');
+        }
+        foreach ($heroVideos['list'] as $key => $value) {
+            $heroVideos['list'][$key]['video'] = $this->absoluteImageUrl($value['video'] ?? '');
         }
         foreach ($partners['list'] as $key => $value) {
             $partners['list'][$key]['image'] = $this->absoluteImageUrl($value['image'] ?? '');
@@ -233,6 +250,8 @@ CSS;
             'status' => 200,
             'msg' => lang_plugins('success_message'),
             'data' => [
+                'home_style'        => (string)$FurllHomeConfigModel->getConfigValue('home_style', '2'),
+                'hero_videos'       => $heroVideos['list'],
                 'banners'           => $banners['list'],
                 'recommend_enabled' => (string)$recommendEnabled,
                 'recommends'        => $recommends['list'],

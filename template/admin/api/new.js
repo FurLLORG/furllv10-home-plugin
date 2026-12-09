@@ -15,6 +15,23 @@ function deleteBanner(params) {
   return Axios.delete(`/furll_home/banner/${params.id}`);
 }
 
+// 首屏视频（视频 Hero）
+function getHeroList(params) {
+  return Axios.get("/furll_home/hero", { params: {...params} });
+}
+function getHeroDetail(params) {
+  return Axios.get(`/furll_home/hero/${params.id}`);
+}
+function addHero(params) {
+  return Axios.post("/furll_home/hero", params);
+}
+function editHero(params) {
+  return Axios.put(`/furll_home/hero/${params.id}`, params);
+}
+function deleteHero(params) {
+  return Axios.delete(`/furll_home/hero/${params.id}`);
+}
+
 // 推荐产品
 function getRecommendList(params) {
   return Axios.get("/furll_home/recommend", { params: {...params} });

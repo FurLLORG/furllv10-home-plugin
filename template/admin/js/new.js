@@ -21,11 +21,13 @@
           delType: "",
           delRow: null,
           uploadUrl: str + "v1/upload",
+          heroUploadUrl: str + "v1/furll_home/hero/upload",
           uploadHeaders: {
             Authorization: "Bearer" + " " + localStorage.getItem("backJwt"),
           },
 
-          // 首页内容（首屏文案与 Logo、产品区文案）
+          // 首页内容（首页样式、首屏文案与 Logo、产品区文案）
+          homeStyle: 2,
           homepageForm: { nav_logo: "", hero_logo: "", hero_title: "", hero_subtitle: "", products_title: "", products_desc: "" },
           homepageRules: {},
           navLogoFiles: [],
@@ -54,6 +56,29 @@
             title: [{ required: true, message: `${lang.input}${lang.banner_title}` }],
           },
           bannerImageFiles: [],
+
+          // 首屏视频（视频 Hero）
+          heroParams: { keywords: "", page: 1, limit: 20, orderby: "id", sort: "asc" },
+          heroList: [],
+          heroLoading: false,
+          heroVisible: false,
+          heroColumns: [
+            { width: 80, colKey: "id", title: "ID" },
+            { colKey: "video", title: lang.hero_video, cell: "video", width: 120 },
+            { minWidth: 120, colKey: "label", title: lang.hero_label },
+            { minWidth: 160, colKey: "title", title: lang.hero_title, ellipsis: true },
+            { minWidth: 200, colKey: "subtitle", title: lang.hero_subtitle, ellipsis: true },
+            { minWidth: 100, colKey: "button_text", title: lang.hero_button_text },
+            { minWidth: 120, colKey: "sub_button_text", title: lang.hero_sub_button_text },
+            { width: 80, colKey: "sort", title: lang.sort },
+            { width: 100, colKey: "hidden", title: lang.hidden, cell: "hidden" },
+            { colKey: "op", title: lang.operation, cell: "op", fixed: "right", width: 100 },
+          ],
+          heroForm: {},
+          heroRules: {
+            title: [{ required: true, message: `${lang.input}${lang.hero_title}` }],
+          },
+          heroVideoFiles: [],
 
           // 推荐产品
           recommendParams: { keywords: "", page: 1, limit: 20, orderby: "id", sort: "desc" },
@@ -124,6 +149,7 @@
           try {
             const res = await updateFurllHomeConfig({
               ...this.homepageForm,
+              home_style: this.homeStyle,
               retain_data: this.retainData,
             });
             this.$message.success(res.data.msg);
@@ -181,6 +207,57 @@
         },
         onBannerRemove() {
           this.bannerForm.image = "";
+        },
+
+        // ---------- 首屏视频 ----------
+        async getHeroList(page = 1) {
+          this.heroParams.page = page;
+          this.heroLoading = true;
+          try {
+            const res = await getHeroList(this.heroParams);
+            this.heroList = res.data.data.list;
+          } catch (e) {
+            this.$message.error(e.data?.msg || lang.no_data);
+          } finally {
+            this.heroLoading = false;
+          }
+        },
+        openHeroDialog(row) {
+          this.heroForm = row
+            ? { ...row }
+            : { label: "", title: "", subtitle: "", video: "", url: "", button_text: "", sub_url: "", sub_button_text: "", sort: 0, hidden: 0 };
+          this.heroVideoFiles = row && row.video ? [{ url: row.video, name: row.video.split("/").pop(), status: "success" }] : [];
+          this.heroVisible = true;
+        },
+        closeHeroDialog() {
+          this.heroVisible = false;
+        },
+        saveHero() {
+          this.$refs.heroForm.validate().then(async (valid) => {
+            if (valid === true) {
+              this.submitLoading = true;
+              try {
+                const res = this.heroForm.id
+                  ? await editHero({ ...this.heroForm, id: this.heroForm.id })
+                  : await addHero(this.heroForm);
+                this.$message.success(res.data.msg);
+                this.heroVisible = false;
+                this.getHeroList(this.heroParams.page);
+              } catch (e) {
+                this.$message.error(e.data?.msg || lang.fail_message);
+              } finally {
+                this.submitLoading = false;
+              }
+            }
+          });
+        },
+        onHeroUploadSuccess(file) {
+          if (file.response && file.response.url) {
+            this.heroForm.video = file.response.url;
+          }
+        },
+        onHeroRemove() {
+          this.heroForm.video = "";
         },
 
         // ---------- 推荐产品 ----------
@@ -279,6 +356,8 @@
           try {
             if (type === "banner") {
               await editBanner({ ...row, id: row.id, hidden });
+            } else if (type === "hero") {
+              await editHero({ ...row, id: row.id, hidden });
             } else if (type === "recommend") {
               await editRecommend({ ...row, id: row.id, hidden });
             } else if (type === "partner") {
@@ -287,6 +366,8 @@
             // 以服务端为准重新拉取，保证开关状态与接口返回一致
             if (type === "banner") {
               this.getBannerList(this.bannerParams.page);
+            } else if (type === "hero") {
+              this.getHeroList(this.heroParams.page);
             } else if (type === "recommend") {
               this.getRecommendList(this.recommendParams.page);
             } else {
@@ -308,6 +389,8 @@
             let res;
             if (this.delType === "banner") {
               res = await deleteBanner({ id: this.delRow.id });
+            } else if (this.delType === "hero") {
+              res = await deleteHero({ id: this.delRow.id });
             } else if (this.delType === "recommend") {
               res = await deleteRecommend({ id: this.delRow.id });
             } else if (this.delType === "partner") {
@@ -316,6 +399,7 @@
             this.$message.success(res.data.msg);
             this.delVisible = false;
             if (this.delType === "banner") this.getBannerList(this.bannerParams.page);
+            if (this.delType === "hero") this.getHeroList(this.heroParams.page);
             if (this.delType === "recommend") this.getRecommendList(this.recommendParams.page);
             if (this.delType === "partner") this.getPartnerList(this.partnerParams.page);
           } catch (e) {
@@ -329,6 +413,7 @@
           try {
             const res = await getFurllHomeConfig();
             const config = res.data.data.config || {};
+            this.homeStyle = parseInt(config.home_style ?? "2") === 1 ? 1 : 2;
             this.recommendEnabled = parseInt(config.recommend_enabled ?? "1");
             this.retainData = parseInt(config.retain_data ?? "1");
             this.homepageForm = {
@@ -380,6 +465,7 @@
 
       mounted() {
         this.getBannerList(1);
+        this.getHeroList(1);
         this.getRecommendList(1);
         this.getPartnerList(1);
         this.getConfig();
